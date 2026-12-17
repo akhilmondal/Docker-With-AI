@@ -1,0 +1,15 @@
+# Build output
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Secrets — kabhi commit nahi
+.env
+*.pem
+
+# OS
+.DS_Store
+Thumbs.db
