@@ -12,6 +12,26 @@ Har lesson ka format same hai:
 4. **Jaan-boojhke todo**: cheez tod ke dekho, kyunki interview mein "kya hoga agar..." yahi se aata hai.
 5. **Interview questions**: pehle khud jawab do, phir `▶ Answer` khol ke match karo.
 
+### Repo mein kya pehle se ready hai
+
+Saari files ban chuki hain aur poora stack ek baar end-to-end test ho chuka hai. Tumhara kaam: **README padho, har command khud chalao, output expected se match karo.** Jahan "Predict karo" likha hai, wahan file kholne se pehle andaza lagao.
+
+| File | Lesson |
+|---|---|
+| `akm-service-center/`, `akm-ride-service/` (code + `mvnw`) | 0 |
+| `*/Dockerfile.naive` + `*/Dockerfile.naive.dockerignore` | 2 |
+| `*/Dockerfile`, `*/.dockerignore` | 3 |
+| `compose.yaml`, `.env.example` | 7 |
+| `nginx/default.conf`, `compose.prod.yaml` | 8 |
+| `.github/workflows/docker.yml` | 9 |
+| `PROGRESS.md` | Har lesson ke baad tick karo |
+
+> **Windows + Git Bash users, pehle yeh karo:** Git Bash `/app`, `/etc/resolv.conf` jaise Linux paths ko `C:/Program Files/Git/app` bana deta hai, aur `docker run ... ls /app` jaise commands toot jaate hain. Ek baar chalao:
+> ```bash
+> echo 'export MSYS_NO_PATHCONV=1' >> ~/.bashrc && source ~/.bashrc
+> ```
+> PowerShell ya WSL terminal use kar rahe ho toh iski zaroorat nahi.
+
 ---
 
 ## Table of contents
@@ -115,6 +135,8 @@ Expected: `Hello from Docker!` aur 4 steps ki list: client → daemon → image 
 
 ### Step 2: Dono Spring Boot projects generate karo
 
+> ✅ **Is repo mein ho chuka hai.** Dobara mat chalao, warna files overwrite ho jayengi. Naye project ke liye reference hai.
+
 ```bash
 curl https://start.spring.io/starter.tgz \
   -d type=maven-project -d javaVersion=21 \
@@ -135,7 +157,7 @@ curl https://start.spring.io/starter.tgz \
 
 ### Step 3: Minimal app code
 
-App code focus nahi hai. Copy karo aur aage badho.
+> ✅ **Repo mein ready hai.** App code focus nahi hai. Ek baar nazar daal lo, taaki pata ho ki kaunsa env var kis property ko control karta hai.
 
 <details>
 <summary><b>akm-service-center</b>: entity, repository, controller, properties</summary>
@@ -472,7 +494,7 @@ Container host kernel share karta hai. Woh ek normal process hai jise **namespac
 
 **Kyun zaroori hai:** Abhi tum server pe jar `scp` karte ho aur ummeed karte ho ki wahan sahi JDK installed hai. Image mein JRE + jar ek saath pack hote hain, isliye jo test kiya wahi prod pe chalega.
 
-> **Predict karo:** Ek pre-built jar ko chalane ke liye minimum kitni lines chahiye?
+> **Predict karo:** Ek pre-built jar ko chalane ke liye minimum kitni lines chahiye? Andaza lagao, phir `akm-service-center/Dockerfile.naive` kholo.
 
 `akm-service-center/Dockerfile.naive`
 
@@ -498,7 +520,9 @@ docker images akm-service-center
 docker history akm-service-center:0.1.0-naive
 ```
 
-`-t name:tag` image ko naam deta hai. Aakhri `.` = build context. `docker history` har layer aur uska size dikhata hai. Note karo ki JDK layer sabse bhaari hai.
+`-t name:tag` image ko naam deta hai. Aakhri `.` = build context.
+
+> **Dekho:** folder mein `Dockerfile.naive.dockerignore` bhi hai. Lesson 3 ka `.dockerignore` `target/` ko context se bahar rakhta hai, toh naive build ko jar milta hi nahi (`lstat /target: no such file or directory`). BuildKit `<Dockerfile-naam>.dockerignore` ko us Dockerfile ke liye priority deta hai. Ek folder, do Dockerfiles, do alag ignore rules. Test: is file ko temporarily rename karke build chalao aur error dekho. `docker history` har layer aur uska size dikhata hai. Note karo ki JDK layer sabse bhaari hai.
 
 ### Jaan-boojhke todo: `localhost` ka jaal
 
@@ -640,7 +664,7 @@ Line by line:
 | `MaxRAMPercentage=75.0` | Heap = container memory limit ka 75%. Lesson 8 mein detail |
 | `ENTRYPOINT` exec form | Java PID 1, SIGTERM seedha milega, graceful shutdown hoga |
 
-`akm-ride-service/Dockerfile` bilkul same hai, bas `EXPOSE 8081`. Dono folders mein `.dockerignore` bhi copy karo.
+`akm-ride-service/Dockerfile` bilkul same hai, bas `EXPOSE 8081`. Dono folders mein `Dockerfile` aur `.dockerignore` ready hain.
 
 ```bash
 cd akm-service-center
@@ -1032,9 +1056,11 @@ Har layer aur metadata permanent hai: `docker history`, `docker inspect`, ya `do
 
 **Kyun zaroori hai:** Naye developer ka onboarding "yeh 12 steps follow karo" se `docker compose up` ban jaata hai. Aur `depends_on` + healthcheck ke bina app DB ready hone se pehle start hoke crash karta hai (classic race condition).
 
-### Step 1: Redis add karo (ride-service mein cache)
+### Step 1: Redis cache (ride-service)
 
-`akm-ride-service/pom.xml` mein dependencies add karo:
+> ✅ **Code mein pehle se hai, par default OFF hai.** Isliye Lesson 1-6 bina Redis ke chalte hain. Compose env vars se ON karta hai. Lesson 6 ka "same image, config env se" ka asli example yahi hai.
+
+`akm-ride-service/pom.xml` mein yeh dependencies hain:
 
 ```xml
 <dependency>
@@ -1050,10 +1076,13 @@ Har layer aur metadata permanent hai: `docker history`, `docker inspect`, ya `do
 Main class pe `@EnableCaching`, aur `ServiceCenterClient.isOverdue()` pe `@Cacheable("overdue")`. Properties:
 
 ```properties
+spring.cache.type=${CACHE_TYPE:none}          # none = @Cacheable kuch nahi karta
 spring.data.redis.host=${REDIS_HOST:localhost}
-spring.cache.type=redis
 spring.cache.redis.time-to-live=10m
+management.health.redis.enabled=false         # warna Redis na ho toh health DOWN
 ```
+
+Compose mein `CACHE_TYPE=redis` aur `MANAGEMENT_HEALTH_REDIS_ENABLED=true` (relaxed binding!) set hote hain. Test kiya hua: compose mein Redis stop karo toh `ride-service` health `DOWN` ho jaata hai; bina in env vars ke wahi image bina Redis ke `UP` rehti hai.
 
 ### Step 2: `.env` aur `.env.example`
 
@@ -1142,6 +1171,8 @@ services:
       MONGODB_URI: mongodb://mongo:27017/akm_rides
       SERVICE_CENTER_URL: http://service-center:8082
       REDIS_HOST: redis
+      CACHE_TYPE: redis                         # Lesson 7: cache ON
+      MANAGEMENT_HEALTH_REDIS_ENABLED: "true"   # Redis down = ride-service unhealthy
     depends_on:
       mongo:
         condition: service_healthy
@@ -1329,6 +1360,12 @@ docker inspect --format '{{.HostConfig.LogConfig}}' <container>
 
 ### 8.4 Resource limits + JVM memory
 
+> **Pehle yeh dekho (dev compose, koi limit nahi):**
+> ```bash
+> docker compose exec ride-service java -XX:+PrintFlagsFinal -version | grep " MaxHeapSize"
+> ```
+> Test mein `MaxHeapSize = 6010437632` (~6GB) aaya. Limit nahi hai, toh JVM ne Docker Desktop VM ki **poori RAM** ka 75% le liya. Ek server pe 5 aise containers hon toh har ek sochta hai ki poori machine uski hai. Isliye limits zaroori hain.
+
 **Concept:** Bina limit ke ek container host ki poori RAM kha sakta hai aur baaki sab ko le doobega. `--memory` cgroup limit lagata hai. JDK 10+ **container-aware** hai: heap container limit ke hisaab se set hota hai, host RAM ke hisaab se nahi. Par default max heap sirf **~25%** hota hai, toh 512MB container mein ~128MB heap: bekaar.
 
 **Kyun zaroori hai:** Do failure modes hain:
@@ -1424,7 +1461,7 @@ server {
 }
 ```
 
-`compose.yaml` mein add karo:
+`compose.yaml` mein yeh service pehle se hai (Lesson 7 mein `up` karte hi chal gayi thi):
 
 ```yaml
   nginx:
@@ -1563,7 +1600,7 @@ Mutable hai: aaj ka `latest` aur kal ka `latest` alag image ho sakte hain. Repro
 
 **Kyun zaroori hai:** Developer laptop se push = kaunsa code, kaunse local changes ke saath gaya, koi nahi jaanta. CI se har image ka git commit se traceable link banta hai.
 
-`.github/workflows/docker.yml`
+`.github/workflows/docker.yml` (repo mein ready hai, aur `main` pe har push ke saath chalta hai. Repo ke **Actions** tab mein run dekho, aur **Packages** mein images.)
 
 ```yaml
 name: build-and-push

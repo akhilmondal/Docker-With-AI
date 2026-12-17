@@ -1,0 +1,4 @@
+# Sirf Dockerfile.naive ke liye (BuildKit: <Dockerfile-naam>.dockerignore).
+# Naive build ko host pe bana jar chahiye, baaki kuch nahi.
+*
+!target/*.jar

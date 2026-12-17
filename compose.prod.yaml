@@ -1,0 +1,31 @@
+# Lesson 8: prod overrides.
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --no-build
+x-prod: &prod
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  mongo:    { <<: *prod }
+  postgres: { <<: *prod }
+  redis:    { <<: *prod }
+  nginx:    { <<: *prod }
+
+  service-center:
+    <<: *prod
+    image: ghcr.io/akhilmondal/akm-service-center:${APP_VERSION:?APP_VERSION set karo}
+    ports: !reset []                 # dev ke debug ports hatao
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 512m, cpus: "1.0" }
+
+  ride-service:
+    <<: *prod
+    image: ghcr.io/akhilmondal/akm-ride-service:${APP_VERSION:?APP_VERSION set karo}
+    ports: !reset []
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits: { memory: 512m, cpus: "1.0" }
